@@ -46,12 +46,14 @@ La lectura de códigos de un lector USB físico sigue pendiente en el equipo de
 recepción. La búsqueda no necesita el lector. La verificación real anterior
 2.1 cubrió Auth, Storage, descarga de ambos eventos, entrada ficticia con la red
 Windows desconectada y sincronización QR; su ensayo fue limpiado. El nuevo
-flujo por nombre se ha probado localmente y todavía requiere el ensayo real.
+flujo por nombre también se comprobó contra los servicios publicados, como se
+detalla más adelante. El ensayo actual bloqueó todas las solicitudes HTTP de la
+interfaz de revisión e ingreso; no se desconectó físicamente toda la VM.
 
-## Activación pendiente de autorización
+## Activación autorizada y realizada
 
-El desarrollo no modificó datos reales, esquema de producción ni funciones
-publicadas. El componente preparado agrega únicamente:
+El 28 de noviembre de 2026, con autorización explícita del usuario, se aplicó
+únicamente la migración de la nueva RPC y se publicó la nueva Edge:
 
 - RPC offline_sincronizar_manual, mediante la migración
   20261128144415_acceso_offline_manual.sql.
@@ -63,8 +65,51 @@ equipo y evento, pareja registro/invitación incluida en la descarga, foto
 existente, estado y pago/cortesía actuales y ausencia de ingreso previo.
 Las operaciones se auditan con origen=nombre y conservan la idempotencia.
 
-Falta autorización explícita para publicar ese componente y ejecutar un ensayo
-con un registro y foto ficticios, limpiando exclusivamente ese ensayo al acabar.
-El plan y el rollback están en ACTIVACION.md. El programa conserva los ingresos
-por nombre si aún falta activar su servicio; no confirma sincronización hasta
-recibir una respuesta positiva. Utilizar 2.2 o posterior para esos pendientes.
+Verificación posterior: las definiciones de las 60 funciones SQL anteriores y
+las versiones/hashes de las 34 Edge anteriores permanecen idénticas. La Edge
+manual v1 está ACTIVE con verify_jwt=true. La RPC deniega ejecución a anon;
+una solicitud HTTP pública real sin sesión devolvió 401.
+
+## Ensayo integral real completado y limpio
+
+El 28 de noviembre de 2026, tras reiniciar Windows, se validó la sesión real de
+la cuenta administradora y se creó únicamente el folio sintético
+EA26-BA71873135E24917B13DF35066CEFC75, de Chiapas, con un dibujo de prueba.
+
+- Descarga real: 93 fichas y 93 fotos, guardadas únicamente en una carpeta de
+  ensayo aislada y cifrada. La carpeta operativa del usuario no se modificó.
+- Apellidos en orden inverso localizaron únicamente el folio correcto.
+- Sin invitación emitida: aplicación y servidor rechazaron la entrada.
+- Con invitación emitida y vigente: se habilitó la revisión por nombre.
+- Invitación revocada después de descargar: el servidor rechazó el ingreso.
+- Interfaz WinForms real: mostró la foto sintética y exigió el check de identidad.
+  Registró una sola entrada con un transporte que bloqueaba toda solicitud HTTP;
+  contador de solicitudes durante revisión/ingreso: cero.
+- Al reabrir la base local, la entrada seguía pendiente con origen nombre.
+- Sincronización HTTP real: una entrada recibida, cero pendientes y cero conflictos.
+- Reintento de la misma operación: devolvió la confirmación anterior.
+- Lectura posterior del mismo QR: ya_ingreso, sin una segunda entrada.
+- Paquete de Chiapas dirigido a RADEV’S y a otro dispositivo: ambos rechazados.
+- Auditoría SQL: exactamente un acceso, operador obtenido de la sesión y origen
+  nombre. Cero envíos de WhatsApp; no se creó secreto QR en Vault.
+- Limpieza transaccional limitada a ese ensayo y sus dos paquetes de descarga.
+  Confirmación posterior: cero registros, personas, invitaciones, accesos,
+  paquetes y operaciones del ensayo.
+- Foto sintética 08e1bb7b-e741-4afe-b60e-577476ad3138.png eliminada con confirmación
+  específica del usuario; Storage confirmó cero objetos para esa ruta exacta.
+- Se retiró la copia local cifrada del ensayo y sus archivos temporales de QR y
+  cola. Se conservaron la carpeta operativa, sus sesiones y sus pendientes.
+
+La comparación final confirmó intactas las 60 funciones SQL y las 34 Edge
+anteriores. Solo se agregó la RPC manual y acceso-offline-manual v1.
+
+Los asesores de seguridad señalan la nueva RPC SECURITY DEFINER ejecutable por
+authenticated: es el contrato intencional. La función valida auth.uid, perfil,
+rol y asignación activos y vincula paquete, usuario, equipo, evento e invitación.
+Anon carece de EXECUTE. Las tablas offline siguen privadas, con RLS y sin acceso
+directo. Las demás advertencias del proyecto corresponden a objetos anteriores;
+no se modificaron sus permisos ni configuración durante esta entrega.
+
+Plan de reversión: primero sincronizar/resguardar todos los pendientes por
+nombre; retirar únicamente la Edge manual y aplicar su rollback. Las entradas
+ya recibidas se conservan. No utilizar 2.1 para pendientes creados por nombre.

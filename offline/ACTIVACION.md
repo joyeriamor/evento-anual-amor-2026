@@ -1,4 +1,4 @@
-# Activación del acceso offline 2.1.0
+# Activación del acceso offline 2.2.0
 
 ## Alcance preparado
 
@@ -91,7 +91,12 @@ El flujo QR, las funciones anteriores y las tablas de producción no cambian.
 Las bases SQLite v2 agregan solo la columna origen, con qr como valor heredado;
 los IDs de operaciones pendientes se conservan.
 
-Pendiente de aprobación explícita para producción:
+Activación 2.2 autorizada y completada el 28 de noviembre de 2026.
+La nueva RPC y acceso-offline-manual v1 están publicados. El ensayo real y su
+limpieza quedaron verificados; las 60 funciones SQL y 34 Edge anteriores
+conservaron definiciones y versiones/hashes. Ver INFORME.md.
+
+Referencia para reinstalación (no repetir en producción ya activada):
 1. Aplicar supabase/migrations/20261128144415_acceso_offline_manual.sql.
    Agrega solo offline_sincronizar_manual, con JWT validado, rol y asignación
    activos, paquete del usuario/equipo/evento, pareja registro/invitación del
