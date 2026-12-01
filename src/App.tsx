@@ -1,3 +1,5 @@
+import { useCierreInscripciones } from "./hooks/useCierreInscripciones";
+import { inscripcionesCerradas, MENSAJE_CIERRE } from "./lib/cierreInscripciones";
 import { EVENTOS as CONFIGURACION_EVENTOS } from "./config/eventos";
 import { esChiapas, eventoActual } from './lib/evento';
 
@@ -43,6 +45,7 @@ export default function App() {
 }
 
 function AppPrincipal() {
+  const cierreInscripciones = useCierreInscripciones(esChiapas ? "chiapas" : "minatitlan");
 
 
 
@@ -245,13 +248,16 @@ function AppPrincipal() {
             <button
               type="button"
               className="boton-principal"
-              onClick={() =>
-                setPantalla("registro")
-              }
+              disabled={cierreInscripciones}
+              onClick={() => {
+                if (!inscripcionesCerradas("minatitlan")) setPantalla("registro");
+              }}
             >
               <UserRoundPlus size={20} />
-              Registrarme al evento
+              {cierreInscripciones ? "Inscripciones cerradas" : "Registrarme al evento"}
             </button>
+
+            {cierreInscripciones && <p role="status">{MENSAJE_CIERRE}</p>}
 
             <div className="seguridad">
               <ShieldCheck size={17} />

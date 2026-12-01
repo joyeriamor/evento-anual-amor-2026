@@ -1,3 +1,5 @@
+import { useCierreInscripciones } from "../hooks/useCierreInscripciones";
+import { inscripcionesCerradas, MENSAJE_CIERRE } from "../lib/cierreInscripciones";
 import { EVENTOS as CONFIGURACION_EVENTOS } from "../config/eventos";
 
 import {
@@ -110,9 +112,10 @@ type Props = {
 };
 
 export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "minatitlan" }: Props) {
-  const formularioHabilitado = modoPruebaAdmin || (evento === "chiapas"
+  const cerradoPorFecha = useCierreInscripciones(evento);
+  const formularioHabilitado = modoPruebaAdmin || (!cerradoPorFecha && (evento === "chiapas"
     ? CONFIGURACION_EVENTOS.chiapas.inscripcionesHabilitadas
-    : REGISTROS_HABILITADOS);
+    : REGISTROS_HABILITADOS));
   const camaraRef = useRef<HTMLInputElement>(null);
   const galeriaRef = useRef<HTMLInputElement>(null);
 
@@ -210,6 +213,10 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
   async function enviarRegistro(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (envioEnCurso.current) return;
+    if (!modoPruebaAdmin && inscripcionesCerradas(evento)) {
+      setError(MENSAJE_CIERRE);
+      return;
+    }
     if (!formularioHabilitado) {
       setError("Las inscripciones todavía no están habilitadas.");
       return;
@@ -404,6 +411,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
         </div>
       )}
 
+      {cerradoPorFecha && !modoPruebaAdmin && <p role="status">{MENSAJE_CIERRE}</p>}
       <form
         className="registro-formulario"
         onSubmit={enviarRegistro}
@@ -868,7 +876,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
                   marginRight: 8,
                 }}
               />
-              Inscripciones próximamente
+              {cerradoPorFecha ? "Inscripciones cerradas" : "Inscripciones próximamente"}
             </>
           )}
         </button>
@@ -882,10 +890,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
               marginTop: 10,
             }}
           >
-            Estamos preparando el registro
-            del Evento Anual AMOR 2026.
-            Por ahora no se reciben
-            inscripciones ni comprobantes.
+            {cerradoPorFecha ? MENSAJE_CIERRE : "Estamos preparando el registro del Evento Anual AMOR 2026. Por ahora no se reciben inscripciones ni comprobantes."}
           </p>
         )}
       </form>
