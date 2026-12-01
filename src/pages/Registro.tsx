@@ -108,12 +108,13 @@ type Props = {
   onVolver: () => void;
   /** Solo cambia la interfaz; la autorización real se hace en la Edge Function. */
   modoPruebaAdmin?: boolean;
+  modoAdmin?: boolean;
   evento?: "minatitlan" | "chiapas";
 };
 
-export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "minatitlan" }: Props) {
+export default function Registro({ onVolver, modoPruebaAdmin = false, modoAdmin = false, evento = "minatitlan" }: Props) {
   const cerradoPorFecha = useCierreInscripciones(evento);
-  const formularioHabilitado = modoPruebaAdmin || (!cerradoPorFecha && (evento === "chiapas"
+  const formularioHabilitado = modoAdmin || modoPruebaAdmin || (!cerradoPorFecha && (evento === "chiapas"
     ? CONFIGURACION_EVENTOS.chiapas.inscripcionesHabilitadas
     : REGISTROS_HABILITADOS));
   const camaraRef = useRef<HTMLInputElement>(null);
@@ -213,7 +214,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
   async function enviarRegistro(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (envioEnCurso.current) return;
-    if (!modoPruebaAdmin && inscripcionesCerradas(evento)) {
+    if (!modoAdmin && !modoPruebaAdmin && inscripcionesCerradas(evento)) {
       setError(MENSAJE_CIERRE);
       return;
     }
@@ -271,7 +272,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
         setError('Confirma que utilizas datos ficticios y que no realizaste ningún pago real.');
         return;
       }
-    } else if (!tokenSeguridad) {
+    } else if (!modoAdmin && !tokenSeguridad) {
       setError("Completa la verificación de seguridad antes de enviar.");
       return;
     }
@@ -305,11 +306,11 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
     setError("");
     try {
       let data: { ok?: boolean; folio?: string; mensaje?: string } | null;
-      if (modoPruebaAdmin) {
+      if (modoPruebaAdmin || modoAdmin) {
         const { data: sesion, error: errorSesion } = await supabase.auth.getSession();
         if (errorSesion || !sesion.session) throw new Error("Inicia sesión como administrador.");
         const { data: prueba, error: fallo } = await supabase.functions.invoke(
-          evento === "chiapas" ? "registrar-prueba-admin-chiapas" : "registrar-prueba-admin",
+          modoAdmin ? "registrar-participante-admin" : evento === "chiapas" ? "registrar-prueba-admin-chiapas" : "registrar-prueba-admin",
           { method: "POST", body: datos, headers: { Authorization: `Bearer ${sesion.session.access_token}` } },
         );
         if (fallo) {
@@ -397,9 +398,10 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
       </button>
 
       <div className="registro-encabezado">
-        <h1>{modoPruebaAdmin ? "Registro de prueba · Administración" : "Registro de participantes"}</h1>
+        <h1>{modoPruebaAdmin ? "Registro de prueba · Administración" : modoAdmin ? "Alta de participante · Administración" : "Registro de participantes"}</h1>
         <p>Evento Anual AMOR 2026</p>
       </div>
+      {modoAdmin && <p role="note">Alta real de RADEV’S. El pago o la cortesía quedarán pendientes de revisión.</p>}
       {modoPruebaAdmin && (
         <div role="note" style={{ background: "#fffae8", border: "2px solid #d8ad47", borderRadius: 12, padding: 16, marginBottom: 20, color: "#6f4c23" }}>
           <strong>SOLO PRUEBAS · NO ABRE INSCRIPCIONES PÚBLICAS</strong>
@@ -411,7 +413,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
         </div>
       )}
 
-      {cerradoPorFecha && !modoPruebaAdmin && <p role="status">{MENSAJE_CIERRE}</p>}
+      {cerradoPorFecha && !modoPruebaAdmin && !modoAdmin && <p role="status">{MENSAJE_CIERRE}</p>}
       <form
         className="registro-formulario"
         onSubmit={enviarRegistro}
@@ -819,7 +821,7 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
           </label>
         )}
 
-        {!modoPruebaAdmin && (formularioHabilitado || import.meta.env.DEV) && (
+        {!modoAdmin && !modoPruebaAdmin && (formularioHabilitado || import.meta.env.DEV) && (
   <TurnstileRegistro key={intentoTurnstile} onToken={setTokenSeguridad} />
 )}
 
@@ -845,28 +847,28 @@ export default function Registro({ onVolver, modoPruebaAdmin = false, evento = "
           disabled={
             !aceptaPrivacidad ||
             !formularioHabilitado ||
-            (modoPruebaAdmin ? !confirmaPrueba : !tokenSeguridad) ||
+            (modoPruebaAdmin ? !confirmaPrueba : !modoAdmin && !tokenSeguridad) ||
             enviando
           }
           style={{
             opacity:
               aceptaPrivacidad &&
               formularioHabilitado &&
-              (modoPruebaAdmin ? confirmaPrueba : !!tokenSeguridad) &&
+              (modoPruebaAdmin ? confirmaPrueba : modoAdmin || !!tokenSeguridad) &&
               !enviando
                 ? 1
                 : 0.55,
             cursor:
               aceptaPrivacidad &&
               formularioHabilitado &&
-              (modoPruebaAdmin ? confirmaPrueba : !!tokenSeguridad) &&
+              (modoPruebaAdmin ? confirmaPrueba : modoAdmin || !!tokenSeguridad) &&
               !enviando
                 ? "pointer"
                 : "not-allowed",
           }}
         >
           {formularioHabilitado ? (
-            enviando ? "Enviando registro..." : modoPruebaAdmin ? "Guardar registro de prueba" : "Enviar mi registro"
+            enviando ? "Enviando registro..." : modoPruebaAdmin ? "Guardar registro de prueba" : modoAdmin ? "Guardar participante" : "Enviar mi registro"
           ) : (
             <>
               <LockKeyhole

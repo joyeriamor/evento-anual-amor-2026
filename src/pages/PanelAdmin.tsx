@@ -1,5 +1,6 @@
 import WhatsAppAdmin from './WhatsAppAdmin';
-import { eventoActual } from '../lib/evento';
+import { eventoActual, esChiapas } from '../lib/evento';
+import Registro from './Registro';
 import { invocarEvento } from '../lib/evento';
 import { useCallback, useEffect, useState } from 'react';
 import { Users, ClipboardCheck, QrCode, ScanLine, LogOut, History, RefreshCw, CheckCircle2, Clock3, UserCog } from 'lucide-react';
@@ -23,7 +24,7 @@ type CupoEvento = {
 
   porcentaje: number;
 };
-type Vista = 'inicio' | 'participantes' | 'pagos' | 'invitaciones' | 'escaner' | 'historial' | 'usuarios' | 'whatsapp';
+type Vista = 'inicio' | 'participantes' | 'pagos' | 'invitaciones' | 'escaner' | 'historial' | 'usuarios' | 'whatsapp' | 'registro';
 const baseCard: React.CSSProperties = { background: '#fff', border: '1px solid #f0d5df', borderRadius: 18, padding: 22 };
 const boton: React.CSSProperties = { border: 'none', background: '#a33460', color: 'white', padding: '11px 16px', borderRadius: 10, cursor: 'pointer', fontWeight: 700 };
 export default function PanelAdmin({ onSalir }: Props) {
@@ -72,6 +73,7 @@ export default function PanelAdmin({ onSalir }: Props) {
     { vista: 'usuarios', titulo: 'Administración de usuarios', descripcion: 'Crear usuarios y contraseñas, editar datos, cambiar roles y activar o desactivar cuentas.', accion: 'Gestionar usuarios', icono: <UserCog size={28} /> },
     { vista: 'historial', titulo: 'Registro de accesos', descripcion: 'Ver quién ingresó, a qué hora y quién autorizó.', accion: 'Ver ingresos', icono: <History size={28} /> },
   ];
+  if (!esChiapas) modulos.unshift({vista:'registro',titulo:'Registrar participante',descripcion:'Dar de alta una persona en RADEV’S desde Administración.',accion:'Registrar participante',icono:<Users size={28}/>});
   if (whatsappVisible) modulos.push({vista:'whatsapp',titulo:'Invitaciones por WhatsApp',descripcion:'Consultar preparación, aceptación y entrega de invitaciones del evento.',accion:'Consultar WhatsApp',icono:<QrCode size={28}/>});
   return <main style={{ minHeight: '100vh', background: '#fff6f9', padding: 24, color: '#4b3440' }}>
     <header style={{ maxWidth: 1100, margin: '0 auto 25px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -115,6 +117,7 @@ export default function PanelAdmin({ onSalir }: Props) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>{modulos.map(m => <article key={m.vista} style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 10 }}><div style={{ color: '#a33460' }}>{m.icono}</div><h3 style={{ margin: 0 }}>{m.titulo}</h3><p style={{ color: '#75666c', flex: 1, margin: 0, lineHeight: 1.5 }}>{m.descripcion}</p><button type="button" style={boton} onClick={() => setVista(m.vista)}>{m.accion}</button></article>)}</div>
       </>}
 
+      {vista === 'registro' && !esChiapas && <Registro modoAdmin evento="minatitlan" onVolver={() => { setVista('inicio'); void actualizar(); }} />}
       {vista === 'participantes' && <ParticipantesAdmin />}
       {vista === 'pagos' && <BandejaAdmin key="pagos" tipo="pagos" />}
       {vista === 'invitaciones' && <BandejaAdmin key="invitaciones" tipo="invitaciones" />}
