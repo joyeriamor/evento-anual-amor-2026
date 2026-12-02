@@ -177,7 +177,7 @@ BEGIN
         'registros', COALESCE(v_filas, '[]'::jsonb)
     );
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.bandejas_admin_paginadas(p_tipo text, p_pagina integer, p_busqueda text, p_admin_id uuid, p_estado_envio_manual text)
  RETURNS jsonb
@@ -357,6 +357,6 @@ BEGIN
         'registros', COALESCE(v_filas, '[]'::jsonb)
     );
 END;
-$function$
+$function$;
 
 COMMIT;
