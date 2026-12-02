@@ -10,6 +10,7 @@ type Fila = {
   registro_id: string; folio: string; nombre: string; telefono: string; asesor: string;
   registro_estado: string; exento_pago: boolean; pago_id?: string; pago_estado?: string;
   importe?: number | null; referencia?: string | null; invitacion_id?: string | null;
+  tipo_participante?: string | null;
   whatsapp_enviada_manual?: boolean;
   invitacion_estado?: string; fecha?: string | null;
 };
@@ -135,9 +136,10 @@ export default function BandejaAdmin({ tipo }: { tipo: Tipo }) {
       {error && <p role="alert" style={{ color: '#a33460' }}>{error}. Verifica que hayas desplegado la función bandejas-admin.</p>}
       {limitado && <p style={{ color: '#9b7740' }}>El listado alcanzó el límite de consulta del servidor. Se requiere paginación adicional para más de 1,000 registros.</p>}
       <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760, textAlign: 'left' }}>
-        <thead style={{ background: '#fff0f5', color: '#96315a' }}><tr>{['Participante', 'Folio', 'Asesor', pagos ? 'Importe' : 'Invitación', pagos ? 'Referencia' : 'Fecha emisión', ...(!pagos ? ['Envío manual por WhatsApp'] : []), 'Acción'].map(h => <th key={h} style={{ padding: 12 }}>{h}</th>)}</tr></thead>
+        <thead style={{ background: '#fff0f5', color: '#96315a' }}><tr>{['Participante', ...(!pagos ? ['Tipo'] : []), 'Folio', 'Asesor', pagos ? 'Importe' : 'Invitación', pagos ? 'Referencia' : 'Fecha emisión', ...(!pagos ? ['Envío manual por WhatsApp'] : []), 'Acción'].map(h => <th key={h} style={{ padding: 12 }}>{h}</th>)}</tr></thead>
         <tbody>{filas.map(f => <tr key={pagos ? f.pago_id : f.registro_id} style={{ borderBottom: '1px solid #f3e2e9' }}>
           <td style={{ padding: 12 }}><strong>{f.nombre}</strong><div style={{ fontSize: 12, color: '#786770' }}>{f.telefono}</div></td>
+          {!pagos && <td style={{ padding: 12 }}>{f.tipo_participante === 'promotora' ? 'Promotor' : f.tipo_participante === 'vendedora' ? 'Vendedor' : '—'}</td>}
           <td style={{ padding: 12 }}>{f.folio}</td><td style={{ padding: 12 }}>{f.asesor || '—'}</td>
           <td style={{ padding: 12 }}>{pagos ? `$${Number(f.importe || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : <span style={{ color: f.invitacion_estado === 'emitida' || f.invitacion_estado === 'activa' ? '#197448' : '#9b7740', fontWeight: 600 }}>{f.invitacion_estado === 'sin_emitir' ? 'Sin emitir' : f.invitacion_estado}</span>}</td>
           <td style={{ padding: 12 }}>{pagos ? f.referencia || '—' : date(f.fecha)}</td>
