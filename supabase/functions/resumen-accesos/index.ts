@@ -17,6 +17,17 @@ serveEvento({ roles: ['administrador', 'acceso'] }, async (req) => {
     const db = createClient(url, service);
     const { data: perfil, error: perfilError } = await db.from('usuarios').select('rol,activo').eq('id', user.id).single();
     if (perfilError || !perfil?.activo || !['administrador', 'acceso'].includes(perfil.rol)) return respond({ ok: false, error: 'Sin permiso' }, 403);
+    async function porIds<T>(tabla: string, columnas: string, ids: string[], evento?: string): Promise<{ data: T[]; error: null }> {
+      const filas: T[] = [];
+      for (let desde = 0; desde < ids.length; desde += 100) {
+        let q = db.from(tabla).select(columnas).in('id', ids.slice(desde, desde + 100));
+        if (evento) q = q.eq('evento_id', evento);
+        const { data, error } = await q;
+        if (error) throw error;
+        filas.push(...(data || []) as unknown as T[]);
+      }
+      return { data: filas, error: null };
+    }
     const body = await req.json().catch(() => ({}));
     const eventoId = req.headers.get('x-evento-autorizado')!;
     const pagina = Math.max(1, Math.min(100000, Number.isFinite(Number(body.pagina)) ? Math.floor(Number(body.pagina)) : 1));
@@ -39,18 +50,18 @@ serveEvento({ roles: ['administrador', 'acceso'] }, async (req) => {
       .order('ingresado_at', { ascending: false }).limit(1000);
     if (accesosError) throw accesosError;
     const invitacionIds = [...new Set((accesos || []).map(a => a.invitacion_id))];
-    const { data: invitaciones, error: invitacionesError } = invitacionIds.length ? await db.from('invitaciones').select('id,registro_id').in('id', invitacionIds) : { data: [], error: null };
+    const { data: invitaciones, error: invitacionesError } = invitacionIds.length ? await porIds<{id:string;registro_id:string}>('invitaciones','id,registro_id',invitacionIds) : { data: [], error: null };
     if (invitacionesError) throw invitacionesError;
     const registroIds = [...new Set((invitaciones || []).map(i => i.registro_id))];
-    const { data: registros, error: registrosError } = registroIds.length ? await db.from('registros').select('id,folio,promotora_id,asesor_id').in('id', registroIds).eq('evento_id', eventoId) : { data: [], error: null };
+    const { data: registros, error: registrosError } = registroIds.length ? await porIds<{id:string;folio:string;promotora_id:string;asesor_id:string}>('registros','id,folio,promotora_id,asesor_id',registroIds,eventoId) : { data: [], error: null };
     if (registrosError) throw registrosError;
     const promotoraIds = [...new Set((registros || []).map(r => r.promotora_id))];
     const asesorIds = [...new Set((registros || []).map(r => r.asesor_id).filter(Boolean))];
     const operadorIds = [...new Set((accesos || []).map(a => a.operador_id))];
     const [promotorasResult, asesoresResult, operadoresResult] = await Promise.all([
-      promotoraIds.length ? db.from('promotoras').select('id,nombres,apellidos,foto_path').in('id', promotoraIds) : Promise.resolve({ data: [], error: null }),
-      asesorIds.length ? db.from('asesores').select('id,nombre').in('id', asesorIds) : Promise.resolve({ data: [], error: null }),
-      operadorIds.length ? db.from('usuarios').select('id,nombre').in('id', operadorIds) : Promise.resolve({ data: [], error: null })
+      promotoraIds.length ? porIds<{id:string;nombres:string;apellidos:string;foto_path:string}>('promotoras','id,nombres,apellidos,foto_path',promotoraIds) : Promise.resolve({ data: [], error: null }),
+      asesorIds.length ? porIds<{id:string;nombre:string}>('asesores','id,nombre',asesorIds) : Promise.resolve({ data: [], error: null }),
+      operadorIds.length ? porIds<{id:string;nombre:string}>('usuarios','id,nombre',operadorIds) : Promise.resolve({ data: [], error: null })
     ]);
     for (const result of [promotorasResult, asesoresResult, operadoresResult]) if (result.error) throw result.error;
     const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(r => [r.id, r]));
@@ -72,3 +83,4 @@ serveEvento({ roles: ['administrador', 'acceso'] }, async (req) => {
     return respond({ ok: true, resumen, ingresos, total_historial: lista.length, pagina, limite, historial_limitado: (accesos || []).length === 1000 });
   } catch { return respond({ ok: false, error: 'No se pudo consultar el resumen' }, 500); }
 });
+
