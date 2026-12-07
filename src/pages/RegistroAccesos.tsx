@@ -10,6 +10,7 @@ const formatoFecha = (fecha: string) => new Date(fecha).toLocaleString('es-MX', 
 const estiloBoton: React.CSSProperties = { border: '1px solid #e9c9d6', borderRadius: 10, background: '#fff', color: '#a33460', padding: '10px 13px', cursor: 'pointer', fontWeight: 600 };
 
 export default function RegistroAccesos() {
+  const [exportando, setExportando] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('');
@@ -28,6 +29,16 @@ export default function RegistroAccesos() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Sincroniza una consulta externa y su estado de carga.
   useEffect(() => { void cargar(); }, [cargar]);
   useEffect(() => { const id = window.setInterval(() => { void cargar(); }, 30000); return () => window.clearInterval(id); }, [cargar]);
+  async function exportarAsistencia() {
+    setExportando(true); setError('');
+    try {
+      const { data, error: fallo } = await invocarEvento('reporte-asistencia', { body: {} });
+      if (fallo || !data?.ok || !Array.isArray(data.filas)) throw new Error(data?.error || 'No se pudo obtener el reporte');
+      const { descargarReporteAsistencia } = await import('../lib/exportarReporteAsistencia');
+      descargarReporteAsistencia(data.filas.map((r: {nombre:string;folio:string;tipo:string;telefono:string;asesor:string;grupo:string;asistio:string;ingreso:string}) => [r.nombre,r.folio,r.tipo,r.telefono,r.asesor,r.grupo,r.asistio,r.ingreso ? formatoFecha(r.ingreso) : '']));
+    } catch(e) { setError(e instanceof Error ? e.message : 'No se pudo exportar'); }
+    finally { setExportando(false); }
+  }
   function exportar() {
     if (!resultado?.ingresos.length) return;
     const escapar = (v: string) => `"${v.replaceAll('"', '""')}"`;
@@ -47,6 +58,7 @@ export default function RegistroAccesos() {
       <button type="button" onClick={() => void cargar()} disabled={cargando} style={estiloBoton}><RefreshCw size={16} /> Actualizar</button>
       <button type="button" onClick={exportar} disabled={!resultado?.ingresos.length} style={estiloBoton}><Download size={16} /> CSV de esta página</button>
     </div>
+    <button type="button" onClick={() => void exportarAsistencia()} disabled={exportando} style={estiloBoton}><Download size={16} /> {exportando ? 'Preparando Excel...' : 'Excel: emitidos y asistencia completa'}</button>
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
     {cargando && <p>Consultando ingresos...</p>}
     {resultado && <>
