@@ -53,7 +53,7 @@ serveEvento({ roles: ['administrador', 'acceso'] }, async (req) => {
     const { data: invitaciones, error: invitacionesError } = invitacionIds.length ? await porIds<{id:string;registro_id:string}>('invitaciones','id,registro_id',invitacionIds) : { data: [], error: null };
     if (invitacionesError) throw invitacionesError;
     const registroIds = [...new Set((invitaciones || []).map(i => i.registro_id))];
-    const { data: registros, error: registrosError } = registroIds.length ? await porIds<{id:string;folio:string;promotora_id:string;asesor_id:string}>('registros','id,folio,promotora_id,asesor_id',registroIds,eventoId) : { data: [], error: null };
+    const { data: registros, error: registrosError } = registroIds.length ? await porIds<{id:string;folio:string;grupo_ruta:string|null;promotora_id:string;asesor_id:string}>('registros','id,folio,grupo_ruta,promotora_id,asesor_id',registroIds,eventoId) : { data: [], error: null };
     if (registrosError) throw registrosError;
     const promotoraIds = [...new Set((registros || []).map(r => r.promotora_id))];
     const asesorIds = [...new Set((registros || []).map(r => r.asesor_id).filter(Boolean))];
@@ -70,7 +70,7 @@ serveEvento({ roles: ['administrador', 'acceso'] }, async (req) => {
       const i = invitacionMap.get(a.invitacion_id);
       const r = i && registroMap.get(i.registro_id);
       const p = r && promotoraMap.get(r.promotora_id);
-      return { id: a.id, ingresado_at: a.ingresado_at, folio: r?.folio || '', nombre: [p?.nombres, p?.apellidos].filter(Boolean).join(' ') || 'Sin nombre', asesor: r?.asesor_id ? asesorMap.get(r.asesor_id)?.nombre || '' : '', operador: operadorMap.get(a.operador_id)?.nombre || 'Operador', foto_path: p?.foto_path || null };
+      return { id: a.id, ingresado_at: a.ingresado_at, folio: r?.folio || '', grupo_ruta: r?.grupo_ruta || '', nombre: [p?.nombres, p?.apellidos].filter(Boolean).join(' ') || 'Sin nombre', asesor: r?.asesor_id ? asesorMap.get(r.asesor_id)?.nombre || '' : '', operador: operadorMap.get(a.operador_id)?.nombre || 'Operador', foto_path: p?.foto_path || null };
     }).filter(a => !busqueda || `${a.nombre} ${a.folio} ${a.asesor} ${a.operador}`.toLowerCase().includes(busqueda));
     const desde = (pagina - 1) * limite;
     const paginaRows = lista.slice(desde, desde + limite);

@@ -4,7 +4,7 @@ import { Download, RefreshCw, Search } from 'lucide-react';
 
 
 export type Resumen = { participantes: number; confirmados: number; pendientes: number; pagos_pendientes: number; ingresos: number };
-type Ingreso = { id: string; nombre: string; folio: string; asesor: string; operador: string; ingresado_at: string; foto_url: string | null };
+type Ingreso = { id: string; nombre: string; folio: string; asesor: string; grupo_ruta?: string | null; operador: string; ingresado_at: string; foto_url: string | null };
 type Resultado = { ok: boolean; error?: string; resumen: Resumen; ingresos: Ingreso[]; total_historial: number; pagina: number; limite: number; historial_limitado?: boolean };
 const formatoFecha = (fecha: string) => new Date(fecha).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
 const estiloBoton: React.CSSProperties = { border: '1px solid #e9c9d6', borderRadius: 10, background: '#fff', color: '#a33460', padding: '10px 13px', cursor: 'pointer', fontWeight: 600 };
@@ -42,7 +42,7 @@ export default function RegistroAccesos() {
   function exportar() {
     if (!resultado?.ingresos.length) return;
     const escapar = (v: string) => `"${v.replaceAll('"', '""')}"`;
-    const filas = [['Nombre', 'Folio', 'Asesor', 'Operador', 'Fecha y hora'], ...resultado.ingresos.map(r => [r.nombre, r.folio, r.asesor, r.operador, formatoFecha(r.ingresado_at)])];
+    const filas = [['Nombre', 'Folio', 'Asesor', 'Grupo', 'Operador', 'Fecha y hora'], ...resultado.ingresos.map(r => [r.nombre, r.folio, r.asesor, r.grupo_ruta || '', r.operador, formatoFecha(r.ingresado_at)])];
     const csv = '\uFEFF' + filas.map(row => row.map(escapar).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `accesos-amor-pagina-${pagina}.csv`; a.click(); URL.revokeObjectURL(url);
@@ -65,10 +65,10 @@ export default function RegistroAccesos() {
       <p><strong>{resultado.resumen.ingresos}</strong> entradas registradas · <strong>{resultado.total_historial}</strong> resultados en el historial consultado</p>
       {resultado.historial_limitado && <p style={{ color: '#9b6b00' }}>El historial muestra hasta los últimos 1000 ingresos. Para exportaciones completas se necesitará paginación del servidor.</p>}
       <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-        <thead><tr>{['Participante', 'Folio', 'Asesor', 'Operador', 'Fecha y hora'].map(t => <th key={t} style={{ padding: 12, borderBottom: '1px solid #ead3dd' }}>{t}</th>)}</tr></thead>
+        <thead><tr>{['Participante', 'Folio', 'Asesor', 'Grupo', 'Operador', 'Fecha y hora'].map(t => <th key={t} style={{ padding: 12, borderBottom: '1px solid #ead3dd' }}>{t}</th>)}</tr></thead>
         <tbody>{resultado.ingresos.map(r => <tr key={r.id}>
           <td style={{ padding: 10, borderBottom: '1px solid #f3e5ea' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{r.foto_url ? <img src={r.foto_url} alt="Foto participante" style={{ width: 44, height: 50, objectFit: 'cover', borderRadius: 7 }} /> : <span aria-label="Sin foto" style={{ width: 44, height: 50, background: '#f7edf1', borderRadius: 7, display: 'grid', placeItems: 'center', fontSize: 11 }}>Sin foto</span>}<strong>{r.nombre}</strong></div></td>
-          <td style={{ padding: 10 }}>{r.folio}</td><td style={{ padding: 10 }}>{r.asesor || '—'}</td><td style={{ padding: 10 }}>{r.operador}</td><td style={{ padding: 10, whiteSpace: 'nowrap' }}>{formatoFecha(r.ingresado_at)}</td>
+          <td style={{ padding: 10 }}>{r.folio}</td><td style={{ padding: 10 }}>{r.asesor || '—'}</td><td style={{ padding: 10 }}>{r.grupo_ruta || '—'}</td><td style={{ padding: 10 }}>{r.operador}</td><td style={{ padding: 10, whiteSpace: 'nowrap' }}>{formatoFecha(r.ingresado_at)}</td>
         </tr>)}</tbody></table></div>
       {!resultado.ingresos.length && <p>No hay ingresos para esta búsqueda.</p>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>

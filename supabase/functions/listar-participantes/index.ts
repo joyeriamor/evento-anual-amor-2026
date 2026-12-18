@@ -341,6 +341,7 @@ serveEvento({ roles: ['administrador'] }, async (req) => {
         `
         id,
         folio,
+        grupo_ruta,
         estado,
         exento_pago,
         created_at,

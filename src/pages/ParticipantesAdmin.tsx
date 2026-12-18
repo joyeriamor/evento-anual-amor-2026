@@ -41,6 +41,7 @@ type Pago = {
   cuenta_destino: string | null;
 };
 type Participante = {
+  grupo_ruta?: string | null;
   id: string;
   folio: string | number | null;
   estado: string | null;
@@ -647,6 +648,7 @@ export default function ParticipantesAdmin() {
                 "Participante",
                 "WhatsApp",
                 "Asesor",
+                "Grupo",
                 "Evento",
                 "Inscripción",
                 "Pago",
@@ -725,6 +727,7 @@ export default function ParticipantesAdmin() {
                         asesor?.nombre
                       )}
                     </td>
+                    <td style={celda}>{mostrarTexto(participante.grupo_ruta)}</td>
                     <td style={celda}>
                       {mostrarTexto(
                         evento?.nombre
