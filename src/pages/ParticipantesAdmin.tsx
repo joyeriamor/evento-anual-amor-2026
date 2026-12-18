@@ -183,6 +183,7 @@ export default function ParticipantesAdmin() {
   const [filtro, setFiltro] =
     useState("");
   const [tipoSeleccionado, setTipoSeleccionado] = useState("");
+  const [inscripcionSeleccionada, setInscripcionSeleccionada] = useState("");
   const [asesorSeleccionado, setAsesorSeleccionado] = useState("");
   const [asesoresDisponibles, setAsesoresDisponibles] = useState<AsesorOpcion[]>([]);
   const [revisionReporte, setRevisionReporte] = useState(0);
@@ -208,7 +209,8 @@ export default function ParticipantesAdmin() {
       paginaActual: number,
       textoBusqueda: string,
       asesorId: string,
-      tipo: string
+      tipo: string,
+      inscripcion: string
     ) => {
       const solicitud = ++solicitudActual.current;
       setCargando(true);
@@ -243,6 +245,7 @@ export default function ParticipantesAdmin() {
               busqueda: textoBusqueda,
               ...(asesorId ? { asesor_id: asesorId } : {}),
               ...(tipo ? { tipo_participante: tipo } : {}),
+              ...(inscripcion ? { inscripcion } : {}),
             },
           }
         );
@@ -345,11 +348,11 @@ export default function ParticipantesAdmin() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Sincroniza una consulta externa y su estado de carga.
-    void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado);
+    void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
     return () => {
       solicitudActual.current += 1;
     };
-  }, [pagina, filtro, asesorSeleccionado, tipoSeleccionado, consultar]);
+  }, [pagina, filtro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada, consultar]);
   const totalPaginas = Math.max(
     1,
     Math.ceil(total / LIMITE)
@@ -363,7 +366,7 @@ export default function ParticipantesAdmin() {
       pagina === 1 &&
       filtro === nuevoFiltro
     ) {
-      void consultar(1, nuevoFiltro, asesorSeleccionado, tipoSeleccionado);
+      void consultar(1, nuevoFiltro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
       return;
     }
     setPagina(1);
@@ -375,7 +378,7 @@ export default function ParticipantesAdmin() {
       pagina === 1 &&
       filtro === ""
     ) {
-      void consultar(1, "", asesorSeleccionado, tipoSeleccionado);
+      void consultar(1, "", asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
       return;
     }
     setPagina(1);
@@ -430,7 +433,7 @@ export default function ParticipantesAdmin() {
           type="button"
           onClick={() => {
             setRevisionReporte((revision) => revision + 1);
-            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado);
+            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
           }}
           disabled={cargando}
           style={{
@@ -544,6 +547,19 @@ export default function ParticipantesAdmin() {
             <option value="">Todos los tipos</option>
             <option value="vendedora">Vendedoras</option>
             <option value="promotora">Promotoras</option>
+          </select>
+        </label>
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 205 }}>
+          <span style={{ color: "#806e76", fontSize: 13 }}>Filtrar por inscripción</span>
+          <select
+            aria-label="Filtrar por inscripción"
+            value={inscripcionSeleccionada}
+            onChange={(evento) => { setPagina(1); setInscripcionSeleccionada(evento.target.value); }}
+            style={{ padding: "12px 14px", border: "1px solid #e5bdcc", borderRadius: 10, fontSize: 14 }}
+          >
+            <option value="">Todas las inscripciones</option>
+            <option value="emitidas">Con invitación emitida</option>
+            <option value="por_emitir">Por emitir</option>
           </select>
         </label>
         <input
@@ -928,10 +944,10 @@ export default function ParticipantesAdmin() {
           registroId={registroSeleccionado}
           onCerrar={() => {
             setRegistroSeleccionado(null);
-            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado);
+            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
           }}
           onPagoActualizado={() => {
-            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado);
+            void consultar(pagina, filtro, asesorSeleccionado, tipoSeleccionado, inscripcionSeleccionada);
           }}
         />
       )}

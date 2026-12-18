@@ -289,6 +289,12 @@ serveEvento({ roles: ['administrador'] }, async (req) => {
       return responder({ ok: false, mensaje: "Tipo de participante inválido" }, 400, corsOrigin);
     }
 
+    const inscripcion = parametros.inscripcion;
+    if (inscripcion != null && inscripcion !== "" &&
+        inscripcion !== "emitidas" && inscripcion !== "por_emitir") {
+      return responder({ ok: false, mensaje: "Filtro de inscripción inválido" }, 400, corsOrigin);
+    }
+
     // Filtro opcional de evento.
     const eventoId = req.headers.get('x-evento-autorizado')!;
 
@@ -346,6 +352,7 @@ serveEvento({ roles: ['administrador'] }, async (req) => {
         exento_pago,
         created_at,
         evento_id,
+        ${inscripcion ? "emision:invitaciones(id)," : ""}
         promotora:promotoras!registros_promotora_id_fkey${tipoParticipante ? "!inner" : ""} (
           nombres,
           apellidos,
@@ -376,6 +383,15 @@ serveEvento({ roles: ['administrador'] }, async (req) => {
         "evento_id",
         eventoId
       );
+    }
+
+    // La relación se restringe a QR emitidos; el anti-join incluye quienes
+    // no tienen invitación o solo tienen una revocada. Filtrar antes de contar/paginar.
+    if (inscripcion) {
+      consulta = consulta.eq("emision.estado", "emitida");
+      consulta = inscripcion === "emitidas"
+        ? consulta.not("emision", "is", null)
+        : consulta.is("emision", null);
     }
 
     // Para los conteos por asesor, excluir registros ficticios o de prueba.
